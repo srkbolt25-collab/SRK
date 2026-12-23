@@ -15,6 +15,7 @@ export type BlogDocument = Document & {
   content: string
   coverImage?: string
   publishedAt?: string
+  editorialDate?: string
   metaTitle?: string
   metaDescription?: string
   createdAt?: string

@@ -38,3 +38,16 @@ test("committed manifest passes validation and every banner exists with WebP sig
     assert.equal(image.toString("ascii", 8, 12), "WEBP")
   }
 })
+
+test("historical editions retain actual publishedAt and occupy separate earlier slots", () => {
+  const row = fixture("historical-edition", "2026-12-23T15:00:00.000Z")
+  const normal = fixture("regular-edition", "2026-12-23T15:01:00.000Z")
+  const earlier = {...row, editorialDate:"2026-12-16"}
+  const later = {...row, slug:"second-edition", coverImage:"/blog-banners/second-edition.webp", editorialDate:"2026-12-22"}
+  assert.deepEqual(validateAutomatedBlogs([normal, earlier, later]), [normal, earlier, later])
+  assert.deepEqual(mergeBlogSources([], [normal, earlier, later]).map(x=>x.slug), [normal.slug, later.slug, earlier.slug])
+  assert.throws(() => validateAutomatedBlogs([normal, {...row, editorialDate:"2026-12-23"}]))
+  assert.throws(() => validateAutomatedBlogs([{...row, editorialDate:"2026-12-24"}]))
+  assert.throws(() => validateAutomatedBlogs([{...row, editorialDate:"2026-02-30"}]))
+  assert.throws(() => validateAutomatedBlogs([earlier, {...later, editorialDate:"2026-12-16"}]))
+})
