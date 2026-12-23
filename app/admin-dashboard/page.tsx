@@ -87,6 +87,7 @@ interface Product {
 }
 
 interface Blog {
+  source?: "github"
   _id?: string
   title: string
   slug?: string
@@ -3783,14 +3784,20 @@ export default function AdminDashboard() {
                                 </div>
                               </div>
                               <div className="flex flex-row lg:flex-col gap-2 shrink-0">
-                                <Button variant="outline" size="sm" onClick={() => handleEditBlog(blog)}>
-                                  <Edit className="h-4 w-4 mr-1" />
-                                  Edit
-                                </Button>
-                                <Button variant="destructive" size="sm" onClick={() => handleDeleteBlog(blog._id)}>
-                                  <Trash2 className="h-4 w-4 mr-1" />
-                                  Delete
-                                </Button>
+                                {blog.source === "github" ? (
+                                  <Badge variant="outline" title="Edit or remove via the repository publishing manifest">GitHub-managed</Badge>
+                                ) : (
+                                  <>
+                                    <Button variant="outline" size="sm" onClick={() => handleEditBlog(blog)}>
+                                      <Edit className="h-4 w-4 mr-1" />
+                                      Edit
+                                    </Button>
+                                    <Button variant="destructive" size="sm" onClick={() => handleDeleteBlog(blog._id)}>
+                                      <Trash2 className="h-4 w-4 mr-1" />
+                                      Delete
+                                    </Button>
+                                  </>
+                                )}
                               </div>
                             </div>
                           </div>

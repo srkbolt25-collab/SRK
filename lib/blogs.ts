@@ -1,4 +1,7 @@
 import { ObjectId, type Document } from "mongodb"
+import { createHash } from "node:crypto"
+import manifest from "@/content/automated-blogs.json"
+import { validateAutomatedBlogs, mergeBlogSources } from "@/lib/automated-blog-content.mjs"
 import { getCollection } from "@/lib/mongodb"
 import { slugify } from "@/lib/slugify"
 
@@ -16,6 +19,7 @@ export type BlogDocument = Document & {
   metaDescription?: string
   createdAt?: string
   updatedAt?: string
+  source?: "github"
 }
 
 export function blogExcerpt(content: string, maxLength = 160) {
@@ -31,16 +35,34 @@ export function blogExcerpt(content: string, maxLength = 160) {
   return plain.length > maxLength ? `${plain.slice(0, maxLength - 1).trim()}…` : plain
 }
 
+// The repository manifest is append-only for scheduled publishing. Its articles
+// are read through the existing blog pages, sitemap, and API. No public write
+// endpoint or credential is added. CMS records always retain priority.
+const automatedBlogs = validateAutomatedBlogs(manifest).map((row) => ({
+  ...row,
+  _id: new ObjectId(createHash("sha256").update("srkbolt-automation:" + row.slug).digest("hex").slice(0, 24)),
+  createdAt: row.publishedAt,
+  updatedAt: row.publishedAt,
+  source: "github" as const,
+})) as BlogDocument[]
+
+function liveAutomatedBlogs() {
+  return automatedBlogs.filter(blog => Date.parse(blog.publishedAt || "") <= Date.now())
+}
+
 // The current admin creates public articles directly (no draft/status field).
 // Use one query for the listing, sitemap and recent articles.
 export async function getPublishedBlogs(limit?: number): Promise<BlogDocument[]> {
   const collection = await getCollection("blogs")
   const cursor = collection.find({}).sort({ publishedAt: -1, createdAt: -1, _id: -1 })
-  if (typeof limit === "number" && limit > 0) cursor.limit(limit)
+  const scheduled = liveAutomatedBlogs()
+  if (!scheduled.length && typeof limit === "number" && limit > 0) cursor.limit(limit)
   const blogs = await cursor.toArray() as BlogDocument[]
   // Only repair legacy records that do not already have a slug.
   for (let i = 0; i < blogs.length; i++) blogs[i] = await ensureBlogSlug(blogs[i])
-  return blogs
+  if (!scheduled.length) return blogs
+  const merged = mergeBlogSources(blogs, scheduled) as BlogDocument[]
+  return typeof limit === "number" && limit > 0 ? merged.slice(0, limit) : merged
 }
 
 async function ensureBlogSlug(blog: BlogDocument): Promise<BlogDocument> {
@@ -74,7 +96,12 @@ export async function getBlogByIdentifier(identifier: string): Promise<BlogDocum
     const legacy = await collection.find({ $or: [{ slug: { $exists: false } }, { slug: "" }, { slug: null }] }).toArray()
     blog = (legacy.find((item) => slugify(String(item.title || "")) === identifier) as BlogDocument | undefined) || null
   }
-  return blog ? ensureBlogSlug(blog) : null
+  if (blog) return ensureBlogSlug(blog)
+  const scheduled = liveAutomatedBlogs().find(item => item.slug === identifier || item._id.toString() === identifier)
+  if (!scheduled) return null
+  // Exclude colliding repository entries just as the listing does.
+  const conflicting = await collection.findOne({ $or: [{ slug: scheduled.slug }, { previousSlugs: scheduled.slug }, { _id: scheduled._id }] })
+  return conflicting ? null : scheduled
 }
 
 export async function getRecentBlogs(limit = 5): Promise<BlogDocument[]> {
@@ -94,7 +121,7 @@ export async function getUniqueBlogSlug(title: string, requestedSlug?: string, e
       : slugCollision
   }
 
-  while (await collection.findOne(queryFor(candidate))) {
+  while (automatedBlogs.some(item => item.slug === candidate) || await collection.findOne(queryFor(candidate))) {
     candidate = `${base}-${suffix++}`
   }
 
