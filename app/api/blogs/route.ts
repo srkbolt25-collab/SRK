@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getCollection } from "@/lib/mongodb"
-import { blogExcerpt, getUniqueBlogSlug } from "@/lib/blogs"
+import { blogExcerpt, getPublishedBlogs, getUniqueBlogSlug } from "@/lib/blogs"
 
 export const dynamic = "force-dynamic"
 
 export async function GET() {
   try {
-    const collection = await getCollection("blogs")
-    const blogs = await collection.find({}).sort({ publishedAt: -1, createdAt: -1 }).toArray()
+    const blogs = await getPublishedBlogs()
     const mapped = blogs.map((blog) => ({
       ...blog,
       _id: blog._id?.toString(),
