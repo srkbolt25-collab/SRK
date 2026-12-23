@@ -39,7 +39,7 @@ export async function PUT(
 
     const title = String(payload.title || existing.title || "Untitled Article").trim()
     const content = String(payload.content ?? existing.content ?? "")
-    const slug = await getUniqueBlogSlug(title, payload.slug || title, objectId)
+    const slug = await getUniqueBlogSlug(title, payload.slug || existing.slug || title, objectId)
     const previousSlugs = Array.isArray(existing.previousSlugs)
       ? existing.previousSlugs.map((value: unknown) => String(value)).filter(Boolean)
       : []

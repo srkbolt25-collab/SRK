@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { Calendar, ChevronLeft, ChevronRight, User } from "lucide-react"
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import Layout from "@/components/Layout"
 import { blogExcerpt, getBlogByIdentifier, getRecentBlogs } from "@/lib/blogs"
 import { containsHtml, sanitizeRichText } from "@/components/RichTextRenderer"
@@ -10,6 +10,22 @@ import { containsHtml, sanitizeRichText } from "@/components/RichTextRenderer"
 export const dynamic = "force-dynamic"
 
 const SITE_URL = "https://www.srkbolt.com"
+
+function absoluteImage(image?: string) {
+  if (!image) return undefined
+  try {
+    const url = new URL(image, SITE_URL)
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function articleDate(value?: string) {
+  if (!value) return undefined
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined
+}
 
 type PageProps = { params: { slug: string } }
 
@@ -82,15 +98,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical },
+    robots: { index: true, follow: true },
     openGraph: {
       title,
       description,
       url: canonical,
       siteName: "SRK Bolt",
       type: "article",
-      publishedTime: blog.publishedAt,
-      modifiedTime: blog.updatedAt,
-      images: blog.coverImage ? [{ url: blog.coverImage, alt: blog.title }] : undefined,
+      publishedTime: articleDate(blog.publishedAt || blog.createdAt),
+      modifiedTime: articleDate(blog.updatedAt || blog.publishedAt || blog.createdAt),
+      images: absoluteImage(blog.coverImage) ? [{ url: absoluteImage(blog.coverImage)!, alt: blog.title }] : undefined,
     },
   }
 }
@@ -99,7 +116,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
   const blog = await getBlogByIdentifier(params.slug)
   if (!blog) notFound()
 
-  if (blog.slug && params.slug !== blog.slug) redirect(`/blogs/${blog.slug}`)
+  if (blog.slug && params.slug !== blog.slug) permanentRedirect(`/blogs/${blog.slug}`)
 
   const recentBlogs = (await getRecentBlogs(6)).filter((item) => item._id.toString() !== blog._id.toString()).slice(0, 5)
   const canonical = `${SITE_URL}/blogs/${blog.slug}`
@@ -113,15 +130,17 @@ export default async function BlogDetailsPage({ params }: PageProps) {
     "@graph": [
       {
         "@type": "BlogPosting",
+        "@id": `${canonical}#article`,
         headline: blog.title,
         description,
         url: canonical,
-        datePublished: blog.publishedAt || blog.createdAt,
-        dateModified: blog.updatedAt || blog.publishedAt || blog.createdAt,
-        image: blog.coverImage || undefined,
-        author: { "@type": "Organization", name: "SRK Bolt" },
-        publisher: { "@type": "Organization", name: "SRK Bolt", url: SITE_URL },
-        mainEntityOfPage: canonical,
+        datePublished: articleDate(blog.publishedAt || blog.createdAt),
+        dateModified: articleDate(blog.updatedAt || blog.publishedAt || blog.createdAt),
+        image: absoluteImage(blog.coverImage) ? [absoluteImage(blog.coverImage)] : undefined,
+        inLanguage: "en",
+        author: { "@type": "Organization", name: "SRK Bolt", url: SITE_URL },
+        publisher: { "@type": "Organization", name: "SRK Bolt", url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/logoSRK.jpeg` } },
+        mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
       },
       {
         "@type": "BreadcrumbList",
@@ -136,7 +155,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
 
   return (
     <Layout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="bg-[#F7F7FA] min-h-screen">
         <div className="bg-white border-b">
           <div className="container mx-auto px-4 py-4">

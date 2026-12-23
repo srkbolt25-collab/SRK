@@ -2,12 +2,14 @@ import type { MetadataRoute } from "next"
 import { getCollection } from "@/lib/mongodb"
 import { countryMarkets } from "@/lib/countryMarkets"
 import { createSlug } from "@/lib/slug"
-import { slugify } from "@/lib/slugify"
+import { getPublishedBlogs } from "@/lib/blogs"
 
 const SITE_URL = "https://www.srkbolt.com"
 
+// Next.js 14 caches sitemap metadata routes unless made dynamic.
+export const dynamic = "force-dynamic"
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date()
   const staticPaths = [
     "", "/about", "/products", "/bolts", "/nuts", "/washers", "/screws", "/hook-eye",
     "/rivets", "/attachments", "/other", "/industries", "/projects", "/brands", "/certificates", "/blogs",
@@ -16,7 +18,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
     url: `${SITE_URL}${path || "/"}`,
-    lastModified: now,
     changeFrequency: path === "" || path === "/products" ? "weekly" : "monthly",
     priority: path === "" ? 1 : path === "/products" ? 0.9 : 0.7,
   }))
@@ -24,7 +25,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const market of countryMarkets) {
     entries.push({
       url: `${SITE_URL}/${market.slug}/products`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.85,
     })
@@ -40,37 +40,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!slug) continue
       entries.push({
         url: `${SITE_URL}/view-details/${slug}`,
-        lastModified: product.updatedAt ? new Date(product.updatedAt) : now,
+        ...(product.updatedAt && Number.isFinite(new Date(product.updatedAt).getTime()) ? { lastModified: new Date(product.updatedAt) } : {}),
         changeFrequency: "monthly",
         priority: 0.75,
       })
     }
 
-    const blogCollection = await getCollection("blogs")
-    const blogs = await blogCollection.find({}, { projection: { title: 1, slug: 1, publishedAt: 1, updatedAt: 1 } }).toArray()
-
+    const blogs = await getPublishedBlogs()
     for (const blog of blogs) {
-      let slug = String(blog.slug || "").trim()
-      if (!slug) {
-        slug = slugify(String(blog.title || "")) || `blog-${blog._id.toString()}`
-        let candidate = slug
-        let suffix = 2
-        while (await blogCollection.findOne({ slug: candidate, _id: { $ne: blog._id } })) {
-          candidate = `${slug}-${suffix++}`
-        }
-        slug = candidate
-        await blogCollection.updateOne({ _id: blog._id }, { $set: { slug, updatedAt: new Date().toISOString() } })
-      }
+      if (!blog.slug) throw new Error("Blog slug missing")
+      const modified = blog.updatedAt || blog.publishedAt || blog.createdAt
+      const lastModified = modified ? new Date(modified) : undefined
       entries.push({
-        url: `${SITE_URL}/blogs/${slug}`,
-        lastModified: blog.updatedAt || blog.publishedAt ? new Date(blog.updatedAt || blog.publishedAt) : now,
+        url: `${SITE_URL}/blogs/${blog.slug}`,
+        ...(lastModified && Number.isFinite(lastModified.getTime()) ? { lastModified } : {}),
         changeFrequency: "monthly",
         priority: 0.8,
       })
     }
   } catch (error) {
-    console.error("Sitemap database entries could not be loaded:", error)
+    // Do not serve a misleading partial sitemap when the database is unavailable.
+    throw error
   }
 
-  return entries
+  return Array.from(new Map(entries.map(entry => [entry.url, entry])).values())
 }
