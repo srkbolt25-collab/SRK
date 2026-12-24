@@ -51,3 +51,24 @@ test("historical editions retain actual publishedAt and occupy separate earlier 
   assert.throws(() => validateAutomatedBlogs([{...row, editorialDate:"2026-02-30"}]))
   assert.throws(() => validateAutomatedBlogs([earlier, {...later, editorialDate:"2026-12-16"}]))
 })
+
+
+test("substantive revisions preserve publication date and record an independent modification date", () => {
+  const row = fixture("revised-guide")
+  const changed = { ...row, updatedAt: "2026-12-24T05:00:00.000Z" }
+  assert.deepEqual(validateAutomatedBlogs([changed]), [changed])
+  assert.throws(() => validateAutomatedBlogs([{...changed, updatedAt:"2026-12-23T05:00:00.000Z"}]))
+  assert.throws(() => validateAutomatedBlogs([{...changed, updatedAt:"2026-02-30T05:00:00.000Z"}]))
+  assert.throws(() => validateAutomatedBlogs([{...changed, updatedAt:"today"}]))
+})
+
+test("the three revised December editions have six unique contextual links", () => {
+  const rows = JSON.parse(readFileSync(new URL("../content/automated-blogs.json", import.meta.url), "utf8"))
+  for (const slug of ["din-6921-flange-bolts-saudi-arabia", "nylon-insert-vs-all-metal-lock-nuts-uae", "din-3570-u-bolts-pipe-support-saudi-arabia"]) {
+    const row = rows.find(r => r.slug === slug)
+    const links = [...row.content.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map(m => m[1])
+    assert.equal(links.length, 6)
+    assert.equal(new Set(links).size, 6)
+    assert.equal(links.filter(url => url.startsWith("https://www.srkbolt.com/view-details/")).length, 3)
+  }
+})

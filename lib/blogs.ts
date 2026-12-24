@@ -43,7 +43,7 @@ const automatedBlogs = validateAutomatedBlogs(manifest).map((row) => ({
   ...row,
   _id: new ObjectId(createHash("sha256").update("srkbolt-automation:" + row.slug).digest("hex").slice(0, 24)),
   createdAt: row.publishedAt,
-  updatedAt: row.publishedAt,
+  updatedAt: row.updatedAt || row.publishedAt,
   source: "github" as const,
 })) as BlogDocument[]
 
@@ -128,3 +128,4 @@ export async function getUniqueBlogSlug(title: string, requestedSlug?: string, e
 
   return candidate
 }
+
