@@ -50,7 +50,7 @@ function BlogCard({ post }: { post: BlogDocument }) {
   const titleId = "blog-title-" + post._id.toString()
 
   return (
-    <article className="group min-w-0 border-b border-[#E4E1F0] pb-9">
+    <article className="group min-w-0 border-b border-[#E4E1F0] pb-5 sm:pb-9">
       <Link href={blogHref(post)} aria-labelledby={titleId} className="flex h-full flex-col rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A02222]">
         {post.coverImage && (
           <div className="relative aspect-[1200/628] w-full overflow-hidden rounded-md bg-white ring-1 ring-[#E4E1F0]">
@@ -65,21 +65,21 @@ function BlogCard({ post }: { post: BlogDocument }) {
             />
           </div>
         )}
-        <div className={post.coverImage ? "mt-5 flex flex-1 flex-col" : "flex flex-1 flex-col"}>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#A02222]">
+        <div className={post.coverImage ? "mt-3 flex flex-1 flex-col sm:mt-5" : "flex flex-1 flex-col"}>
+          <p className="mb-2 break-words text-[10px] font-bold uppercase tracking-[0.08em] sm:mb-3 sm:text-[11px] sm:tracking-[0.16em] text-[#A02222]">
             {post.category || "Fastener Guide"}
           </p>
-          <h2 id={titleId} className="text-[23px] font-extrabold leading-tight text-[#2E1F44] transition-colors group-hover:text-[#A02222]">
+          <h2 id={titleId} className="break-words text-[15px] font-extrabold leading-snug sm:text-xl md:text-[23px] md:leading-tight text-[#2E1F44] transition-colors group-hover:text-[#A02222]">
             {post.title}
           </h2>
           {preview && (
-            <p className="mt-4 line-clamp-3 text-[15px] leading-7 text-gray-600">{preview}</p>
+            <p className="mt-2 line-clamp-2 text-xs leading-relaxed sm:mt-4 sm:line-clamp-3 sm:text-[15px] sm:leading-7 text-gray-600">{preview}</p>
           )}
-          <div className="mt-auto pt-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-gray-600">
+          <div className="mt-auto pt-3 sm:pt-4">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-gray-600 sm:gap-x-5 sm:gap-y-2 sm:text-xs">
               {validDate && (
-                <span className="inline-flex items-center gap-2">
-                  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="inline-flex min-w-0 items-center gap-1 sm:gap-2">
+                  <Calendar className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
                   <time dateTime={validDate.toISOString()}>
                     {post.editorialDate ? "Editorial edition: " : ""}
                     {validDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}
@@ -87,14 +87,14 @@ function BlogCard({ post }: { post: BlogDocument }) {
                 </span>
               )}
               {readingMinutes !== null && (
-                <span className="inline-flex items-center gap-2">
-                  <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="inline-flex min-w-0 items-center gap-1 sm:gap-2">
+                  <Clock className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
                   {readingMinutes} min read
                 </span>
               )}
             </div>
-            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#A02222] group-hover:underline">
-              Read More <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#A02222] group-hover:underline sm:mt-4 sm:gap-2 sm:text-sm">
+              Read More <ArrowRight className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
             </span>
           </div>
         </div>
@@ -175,7 +175,7 @@ export default async function BlogsPage({
                 )}
               </div>
             ) : (
-              <div className="grid gap-x-9 gap-y-10 md:grid-cols-2">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 md:gap-x-9 md:gap-y-10">
                 {visibleBlogs.map((post) => <BlogCard key={post._id.toString()} post={post} />)}
               </div>
             )}
