@@ -17,10 +17,14 @@ MongoDB editor. Existing CMS canonical URLs, aliases and IDs always win.
 2. Research current official sources, write at least 2,000 genuinely useful
    body words in English. Use safe Markdown headings, lists, contextual links
    and FAQs. Preserve product names and regional standards editorial policy.
-   Include only verified internal URLs and applicable regional/international
-   sources. No unsupported engineering specifications or compliance claims.
-3. Create and verify a 1000 x 420 WebP banner using the official logo and the
-   confirmed SRK Bolt phone. No platform branding. Use exact slug file name.
+   Use exactly 5–6 total contextual hyperlinks per article (typically 4–5 internal
+   product/category/related article or enquiry links and one verified regional or
+   international technical source). No repeated links, keyword stuffing or links
+   to unrelated pages. Cite further applicable sources by name in plain text. No unsupported engineering specifications or compliance claims.
+3. Create and verify a 1648 x 928 WebP banner matching the established live blog
+   style: official locked logo, bright industrial setting and applicable fastener
+   image, concise red/navy title, lower feature/contact strip, Request a Quote
+   and the confirmed SRK Bolt phone. No platform branding. Use exact slug file name.
 4. Append one JSON object to the existing manifest, preserve every existing
    object; use fields `title`, `slug`, `category`, `content`, `excerpt`,
    `coverImage` (relative path), `metaTitle`, `metaDescription`,
@@ -41,3 +45,16 @@ MongoDB editor. Existing CMS canonical URLs, aliases and IDs always win.
 
 Production uses the same rendering and sitemap helpers as the MongoDB
 articles. Future-dated manifest entries are not shown until their timestamp.
+
+## Owner-authorized historical editorial editions
+
+For an explicitly requested one-off historical issue, set optional `editorialDate`
+to the intended earlier calendar date (YYYY-MM-DD). Keep `publishedAt` truthful:
+the actual date/time of first online availability. The public listing and article
+identify the editorial edition separately from first online publication; schema,
+Open Graph dates, and sitemap retain the actual publication timestamp. The
+validator requires unique edition slots, rejects dates on or after publication,
+and preserves the one-post-per-regular-slot policy. Never generate historical
+editions as part of ordinary scheduled runs or use them to imply historical
+indexing. Legacy CMS records and regular automated posts are unaffected.
+

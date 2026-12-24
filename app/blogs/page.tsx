@@ -43,11 +43,13 @@ export default async function BlogsPage() {
                 const previewText = plainTextExcerpt(previewSource)
                 const preview =
                   previewText.length > 150 ? `${previewText.slice(0, 150).trimEnd()}…` : previewText
-                const formattedDate = post.publishedAt
-                  ? new Date(post.publishedAt).toLocaleDateString("en-IN", {
+                const displayDate = post.editorialDate || post.publishedAt
+                const formattedDate = displayDate
+                  ? new Date(displayDate).toLocaleDateString("en-IN", {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
+                    timeZone: "Asia/Kolkata",
                   })
                   : ""
 
@@ -81,7 +83,7 @@ export default async function BlogsPage() {
                         </p>
 
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-[#2E1F44]/50">{formattedDate}</span>
+                          <span className="text-[#2E1F44]/50">{post.editorialDate ? "Editorial edition: " : ""}{formattedDate}</span>
                           <span className="text-[#A02222] font-semibold uppercase tracking-wider text-xs group-hover:underline">
                             Read More
                           </span>
