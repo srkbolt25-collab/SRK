@@ -1,6 +1,7 @@
 "use client"
 
 import Layout from "@/components/Layout"
+import { BRAND_LOGOS } from "@/lib/project-brand-content"
 import { BadgeCheck, ChevronLeft, ChevronRight } from "lucide-react"
 import { useState, useEffect } from "react"
 
@@ -23,38 +24,6 @@ const FALLBACK_SLIDES: BannerSlide[] = [
   },
 ]
 
-const BRAND_LOGOS: Array<{ name: string; logo: string; cardClass?: string }> = [
-    {
-    name: "Applied Bolting Technologies",
-    logo: "https://appliedbolting.com/wp-content/uploads/2025/02/abt_logo.png",
-    cardClass: "bg-[#E3ECFF] border-[#B7CDFD]",
-  },
-  {
-    name: "SRK Bolt Industries",
-    logo: "/banner_edited-removebg-preview.png",
-    cardClass: "bg-white",
-  },
-  {
-    name: "Shanghai Fastener Industrial Export Co.",
-    logo: "https://resource.sfiec.cn/portal/image/index/logo.png",
-    cardClass: "bg-white",
-  },
-  {
-    name: "Schaefer + Peters",
-    logo: "https://www.schaefer-peters.com/userdata/images/basics/logo.svg",
-    cardClass: "bg-white",
-  },
-  {
-    name: "Savron Fasteners",
-    logo: "/image-removebg-preview (16).png",
-    cardClass: "bg-white",
-  },
-  {
-    name: "Sundram Fasteners",
-    logo: "https://www.sundram.com/images/logo.png",
-    cardClass: "bg-[#FFF1E5] border-[#F4CBA3]",
-  },
-]
 
 export default function BrandsPage() {
   const [currentSlide, setCurrentSlide] = useState(0)
