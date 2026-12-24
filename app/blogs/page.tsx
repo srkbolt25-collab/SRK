@@ -1,100 +1,224 @@
 import Layout from "@/components/Layout"
 import Link from "next/link"
-import BlogBanner from "./BlogBanner"
-import { getPublishedBlogs } from "@/lib/blogs"
+import { ArrowRight, Calendar, Clock, Search } from "lucide-react"
+import { getPublishedBlogs, type BlogDocument } from "@/lib/blogs"
 
-// Next 14: read current MongoDB articles on each request, not after hydration.
 export const dynamic = "force-dynamic"
 
-// Convert rich HTML blog content into a readable plain-text card summary.
-// This is presentation-only: it never changes saved blog content.
-function plainTextExcerpt(value: string): string {
+const productLinks = [
+  { label: "Bolts", href: "/bolts" },
+  { label: "Nuts", href: "/nuts" },
+  { label: "Washers", href: "/washers" },
+  { label: "Screws", href: "/screws" },
+  { label: "Hook & Eye", href: "/hook-eye" },
+  { label: "Rivets & Inserts", href: "/rivets" },
+  { label: "Heavy Load", href: "/attachments" },
+  { label: "Other Products", href: "/other" },
+]
+
+// Presentation only: keep article content, URLs, and publication dates unchanged.
+function plainText(value: string): string {
   return value
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<\s*br\s*\/?\s*>/gi, " ")
-    .replace(/<\/\s*(?:p|div|h[1-6]|li|blockquote)\s*>/gi, " ")
     .replace(/<[^>]*>/g, " ")
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+    .replace(/[*_`~]/g, "")
     .replace(/&(?:nbsp|#160);/gi, " ")
     .replace(/&(?:amp|#38);/gi, "&")
     .replace(/&(?:lt|#60);/gi, "<")
     .replace(/&(?:gt|#62);/gi, ">")
-    .replace(/&(?:quot|#34);/gi, '\"')
+    .replace(/&(?:quot|#34);/gi, '"')
     .replace(/&#(?:39|x27);/gi, "'")
     .replace(/\s+/g, " ")
     .trim()
 }
 
-export default async function BlogsPage() {
+function blogHref(post: BlogDocument) {
+  return "/blogs/" + (post.slug || post._id.toString())
+}
+
+function BlogCard({ post }: { post: BlogDocument }) {
+  const body = plainText(post.content || "")
+  const description = plainText(post.excerpt || "") || plainText(post.metaDescription || "") || body
+  const preview = description.length > 240 ? description.slice(0, 240).replace(/\s+\S*$/, "").trimEnd() + "…" : description
+  const readingMinutes = body ? Math.max(1, Math.ceil(body.split(/\s+/).length / 225)) : null
+  const displayDate = post.editorialDate || post.publishedAt
+  const date = displayDate ? new Date(displayDate) : null
+  const validDate = date && Number.isFinite(date.getTime()) ? date : null
+  const titleId = "blog-title-" + post._id.toString()
+
+  return (
+    <article className="group min-w-0 border-b border-[#E4E1F0] pb-9">
+      <Link href={blogHref(post)} aria-labelledby={titleId} className="flex h-full flex-col rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A02222]">
+        {post.coverImage && (
+          <div className="relative aspect-[1200/628] w-full overflow-hidden rounded-md bg-white ring-1 ring-[#E4E1F0]">
+            {/* Existing banners have different aspect ratios: contain keeps all lettering visible. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={post.coverImage}
+              alt={post.title}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-contain object-center"
+            />
+          </div>
+        )}
+        <div className={post.coverImage ? "mt-5 flex flex-1 flex-col" : "flex flex-1 flex-col"}>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#A02222]">
+            {post.category || "Fastener Guide"}
+          </p>
+          <h2 id={titleId} className="text-[23px] font-extrabold leading-tight text-[#2E1F44] transition-colors group-hover:text-[#A02222]">
+            {post.title}
+          </h2>
+          {preview && (
+            <p className="mt-4 line-clamp-3 text-[15px] leading-7 text-gray-600">{preview}</p>
+          )}
+          <div className="mt-auto pt-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-gray-600">
+              {validDate && (
+                <span className="inline-flex items-center gap-2">
+                  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <time dateTime={validDate.toISOString()}>
+                    {post.editorialDate ? "Editorial edition: " : ""}
+                    {validDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}
+                  </time>
+                </span>
+              )}
+              {readingMinutes !== null && (
+                <span className="inline-flex items-center gap-2">
+                  <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {readingMinutes} min read
+                </span>
+              )}
+            </div>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#A02222] group-hover:underline">
+              Read More <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+        </div>
+      </Link>
+    </article>
+  )
+}
+
+const panelClass = "rounded-lg border border-[#E4E1F0] bg-white p-6 shadow-sm"
+const panelHeading = "mb-5 text-center text-xs font-bold uppercase tracking-[0.15em] text-gray-600"
+
+function BlogSearch({ id, query }: { id: string; query: string }) {
+  return (
+    <section className={panelClass}>
+      <h2 className={panelHeading}>Search</h2>
+      <form action="/blogs" method="get" role="search" className="flex items-center rounded-md border border-[#E4E1F0] focus-within:ring-2 focus-within:ring-[#A02222]/30">
+        <label htmlFor={id} className="sr-only">Search articles</label>
+        <input id={id} type="search" name="q" defaultValue={query} maxLength={120} placeholder="Search articles..." className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-gray-800 outline-none placeholder:text-gray-500" />
+        <button type="submit" aria-label="Search articles" className="shrink-0 p-2.5 text-gray-600 hover:text-[#A02222] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A02222]">
+          <Search className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </form>
+    </section>
+  )
+}
+
+export default async function BlogsPage({
+  searchParams,
+}: {
+  searchParams?: { q?: string | string[] }
+}) {
   const blogs = await getPublishedBlogs()
+  const rawQuery = searchParams?.q
+  const query = (Array.isArray(rawQuery) ? rawQuery[0] || "" : rawQuery || "").trim().slice(0, 120)
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const visibleBlogs = terms.length
+    ? blogs.filter((post) => {
+        const haystack = [post.title, post.category, post.excerpt, post.metaDescription, plainText(post.content || "")].join(" ").toLowerCase()
+        return terms.every((term) => haystack.includes(term))
+      })
+    : blogs
+
   return (
     <Layout>
-      <BlogBanner />
-      <section className="py-16 bg-[#F7F7FA]">
-        <div className="container mx-auto px-4">
-          {blogs.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-[#E4E1F0] px-6 py-12 text-center max-w-3xl mx-auto text-[#2E1F44]/70">
-              New technical guides and procurement insights are being prepared. Check back for articles on fastener standards, grades, materials, coatings, applications and sourcing across the UAE, GCC, Iraq and Jordan.
-            </div>
-          ) : (
-            <div className="grid gap-6 md:grid-cols-2">
-              {blogs.map((post) => {
-                const previewSource =
-                  (post.content && post.content.trim().length > 0 ? post.content : post.excerpt || "") || ""
-                const previewText = plainTextExcerpt(previewSource)
-                const preview =
-                  previewText.length > 150 ? `${previewText.slice(0, 150).trimEnd()}…` : previewText
-                const displayDate = post.editorialDate || post.publishedAt
-                const formattedDate = displayDate
-                  ? new Date(displayDate).toLocaleDateString("en-IN", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "Asia/Kolkata",
-                  })
-                  : ""
+      <header className="border-b border-[#E4E1F0] bg-white py-12 sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A02222]">Blog</p>
+          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-[#2E1F44] sm:text-5xl">
+            Fastener Blog &amp; Technical Guides
+          </h1>
+          <p className="mt-4 max-w-3xl text-base leading-8 text-gray-600 sm:text-lg">
+            Practical guides to industrial fasteners, material selection, coatings, specifications and procurement for projects across the UAE and Saudi Arabia.
+          </p>
+        </div>
+      </header>
 
-                return (
-                  <Link href={`/blogs/${post.slug || post._id.toString()}`} key={post._id.toString()} className="group">
-                    <article
-                      className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-md"
-                    >
-                      <div className="p-6">
-                        <span className="inline-block bg-[#FCE9E9] text-[#A02222] uppercase tracking-[0.2em] text-[10px] font-bold px-3 py-1 rounded mb-4">
-                          {post.category}
-                        </span>
+      <section className="bg-white py-10 sm:py-16">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0">
+            <div className="mb-8 lg:hidden"><BlogSearch id="blog-search-mobile" query={query} /></div>
+            {query && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E1F0] pb-4">
+                <p className="min-w-0 break-words text-sm text-gray-600">
+                  {visibleBlogs.length} {visibleBlogs.length === 1 ? "article" : "articles"} for &ldquo;{query}&rdquo;
+                </p>
+                <Link href="/blogs" className="text-sm font-semibold text-[#A02222] hover:underline">Clear search</Link>
+              </div>
+            )}
+            {visibleBlogs.length === 0 ? (
+              <div className="rounded-lg border border-[#E4E1F0] p-8 text-center text-gray-600">
+                {query ? (
+                  <>
+                    <p>No matching articles. Try another product, material or application.</p>
+                    <Link href="/blogs" className="mt-4 inline-block font-semibold text-[#A02222] hover:underline">View all articles</Link>
+                  </>
+                ) : (
+                  <p>New technical guides and procurement insights are being prepared. Check back for more articles.</p>
+                )}
+              </div>
+            ) : (
+              <div className="grid gap-x-9 gap-y-10 md:grid-cols-2">
+                {visibleBlogs.map((post) => <BlogCard key={post._id.toString()} post={post} />)}
+              </div>
+            )}
+          </div>
 
-                        {post.coverImage && (
-                          <div className="mb-4 rounded-lg overflow-hidden">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={post.coverImage}
-                              alt={post.title}
-                              className="w-full h-48 object-contain transition-transform duration-300 group-hover:scale-105"
-                            />
-                          </div>
-                        )}
+          <aside aria-label="Blog resources" className="min-w-0 space-y-8">
+            <div className="hidden lg:block"><BlogSearch id="blog-search-desktop" query={query} /></div>
 
-                        <h2 className="text-xl font-semibold text-[#2E1F44] leading-tight mb-3 group-hover:text-[#A02222] transition-colors">
-                          {post.title}
-                        </h2>
+            <section className={panelClass}>
+              <h2 className={panelHeading}>Explore Our Products</h2>
+              <ul className="divide-y divide-[#E4E1F0]">
+                {productLinks.map(({ label, href }) => (
+                  <li key={href}>
+                    <Link href={href} className="block py-3 text-sm font-semibold text-gray-700 transition-colors hover:text-[#A02222]">{label}</Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/products" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#A02222] hover:underline">
+                View All Products <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </section>
 
-                        <p className="text-[#2E1F44]/70 text-sm leading-relaxed mb-4 line-clamp-3">
-                          {preview}
-                        </p>
+            {blogs.length > 0 && (
+              <section className={panelClass}>
+                <h2 className={panelHeading}>Recent Posts</h2>
+                <ul className="divide-y divide-[#E4E1F0]">
+                  {blogs.slice(0, 5).map((post) => (
+                    <li key={post._id.toString()}>
+                      <Link href={blogHref(post)} className="block py-3 text-sm font-semibold leading-6 text-gray-700 transition-colors hover:text-[#A02222]">{post.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-[#2E1F44]/50">{post.editorialDate ? "Editorial edition: " : ""}{formattedDate}</span>
-                          <span className="text-[#A02222] font-semibold uppercase tracking-wider text-xs group-hover:underline">
-                            Read More
-                          </span>
-                        </div>
-                      </div>
-                    </article>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
+            <section className="rounded-lg bg-[#2E1F44] p-6 text-white">
+              <h2 className="text-xl font-bold">Need help selecting fasteners?</h2>
+              <p className="mt-3 text-sm leading-6 text-white/85">Share your specifications, quantities and project location with our team.</p>
+              <Link href="/rfq" className="mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-[#A02222] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#861b1b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                Request a Quote <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </section>
+          </aside>
         </div>
       </section>
     </Layout>
