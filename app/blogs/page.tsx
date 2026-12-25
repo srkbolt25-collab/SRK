@@ -80,8 +80,7 @@ function BlogCard({ post }: { post: BlogDocument }) {
               {validDate && (
                 <span className="inline-flex min-w-0 items-center gap-1 sm:gap-2">
                   <Calendar className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-                  <time dateTime={validDate.toISOString()}>
-                    {post.editorialDate ? "Editorial edition: " : ""}
+                  <time dateTime={post.editorialDate || validDate.toISOString()}>
                     {validDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}
                   </time>
                 </span>

@@ -50,9 +50,10 @@ articles. Future-dated manifest entries are not shown until their timestamp.
 
 For an explicitly requested one-off historical issue, set optional `editorialDate`
 to the intended earlier calendar date (YYYY-MM-DD). Keep `publishedAt` truthful:
-the actual date/time of first online availability. The public listing and article
-identify the editorial edition separately from first online publication; schema,
-Open Graph dates, and sitemap retain the actual publication timestamp. The
+the actual date/time of first online availability. At the owner's request, the public
+listing, article header and recent-post dates display only `editorialDate` when
+present (otherwise `publishedAt`). Schema, Open Graph dates, and sitemap retain
+the actual publication timestamp. The
 validator requires unique edition slots, rejects dates on or after publication,
 and preserves the one-post-per-regular-slot policy. Never generate historical
 editions as part of ordinary scheduled runs or use them to imply historical

@@ -121,12 +121,9 @@ export default async function BlogDetailsPage({ params }: PageProps) {
   const recentBlogs = (await getRecentBlogs(6)).filter((item) => item._id.toString() !== blog._id.toString()).slice(0, 5)
   const canonical = `${SITE_URL}/blogs/${blog.slug}`
   const description = blog.metaDescription || blogExcerpt(blog.content, 160)
-  const formattedDate = blog.publishedAt
-    ? new Date(blog.publishedAt).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" })
-    : ""
-
-  const editionDate = blog.editorialDate
-    ? new Date(blog.editorialDate).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" })
+  const displayDate = blog.editorialDate || blog.publishedAt
+  const formattedDate = displayDate
+    ? new Date(displayDate).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" })
     : ""
 
   const jsonLd = {
@@ -184,8 +181,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
                   <h1 className="text-3xl md:text-4xl font-bold text-[#2E1F44] leading-tight mb-4">{blog.title}</h1>
                   <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 pb-4 border-b">
                     <div className="flex items-center gap-2"><User size={16} /><span>SRK Bolt</span></div>
-                    {editionDate && <div className="flex items-center gap-2"><Calendar size={16} /><span>Editorial edition: {editionDate}</span></div>}
-                    {formattedDate && <div className="flex items-center gap-2">{!editionDate && <Calendar size={16} />}<time dateTime={blog.publishedAt}>{editionDate ? "Published online: " : ""}{formattedDate}</time></div>}
+                    {formattedDate && <div className="flex items-center gap-2"><Calendar size={16} /><time dateTime={displayDate}>{formattedDate}</time></div>}
                   </div>
                 </div>
 
@@ -207,7 +203,7 @@ export default async function BlogDetailsPage({ params }: PageProps) {
                     {recentBlogs.map((post) => (
                       <Link key={post._id.toString()} href={`/blogs/${post.slug || post._id.toString()}`} className="block group">
                         <h3 className="text-sm font-medium text-gray-900 group-hover:text-[#A02222] line-clamp-2 mb-1">{post.title}</h3>
-                        <p className="text-xs text-gray-500">{post.editorialDate ? "Editorial edition: " : ""}{(post.editorialDate || post.publishedAt) ? new Date((post.editorialDate || post.publishedAt)!).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }) : ""}</p>
+                        <p className="text-xs text-gray-500">{(post.editorialDate || post.publishedAt) ? new Date((post.editorialDate || post.publishedAt)!).toLocaleDateString("en-IN", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }) : ""}</p>
                       </Link>
                     ))}
                   </div>
